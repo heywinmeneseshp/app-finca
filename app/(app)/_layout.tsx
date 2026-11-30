@@ -4,12 +4,19 @@ import { Feather } from '@expo/vector-icons';
 import { FaceEngine } from '@/components/FaceEngine';
 import { colors } from '@/constants/theme';
 import { useSessionStore } from '@/stores/useSessionStore';
+import { useEffect, useState } from 'react';
+import { kvGet } from '@/services/db';
 
 export default function AppLayout() {
   const hasPermission = useSessionStore((s) => s.hasPermission);
   const router = useRouter();
   // El motor facial solo se carga para quien usa funciones de rostro (consume memoria al iniciar).
-  const usaRostro = hasPermission('asistencia.marcar') || hasPermission('asistencia.marcar_cuadrilla') || hasPermission('asistencia.registrar') || hasPermission('colaborador.editar') || hasPermission('colaborador.crear') || hasPermission('capacitacion.gestionar');
+  // También quien tiene capacitaciones (los invitados pueden tomar asistencia con rostro).
+  const [conCapacitaciones, setConCapacitaciones] = useState(false);
+  useEffect(() => {
+    kvGet('capacitaciones.mias').then((v) => setConCapacitaciones(Number(v) > 0)).catch(() => undefined);
+  }, []);
+  const usaRostro = conCapacitaciones || hasPermission('asistencia.marcar') || hasPermission('asistencia.marcar_cuadrilla') || hasPermission('asistencia.registrar') || hasPermission('colaborador.editar') || hasPermission('colaborador.crear') || hasPermission('capacitacion.gestionar');
   return (
     <>
     <Stack

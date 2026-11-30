@@ -119,7 +119,8 @@ export default function CapacitacionScreen() {
     }
   };
 
-  const sinUsuario = cap.invitados.filter((i) => i.tipo === 'COLABORADOR');
+  // Toman asistencia con rostro (de cualquier colaborador enrolado, invitado o no): quien la programó y los usuarios invitados.
+  const tomaRostro = gestiona || Boolean(cap.soyInvitado);
 
   return (
     <ScrollView
@@ -154,9 +155,9 @@ export default function CapacitacionScreen() {
         </View>
       )}
 
-      {cap.preguntas.length > 0 && cap.estado === 'ABIERTA' && (cap.soyInvitado && !cap.miAsistencia ? true : gestiona) && (
+      {cap.preguntas.length > 0 && cap.estado === 'ABIERTA' && tomaRostro && (
         <View style={styles.card}>
-          <Text style={styles.seccion}>{gestiona && !cap.soyInvitado ? 'Preguntas (las responde el trabajador antes de la foto)' : 'Preguntas'}</Text>
+          <Text style={styles.seccion}>{cap.soyInvitado && !cap.miAsistencia ? 'Preguntas' : 'Preguntas (las responde el trabajador antes de la foto)'}</Text>
           {cap.preguntas.map((p, i) => (
             <View key={p.uuid} style={{ marginBottom: spacing.md }}>
               <Text style={styles.pregunta}>
@@ -191,6 +192,13 @@ export default function CapacitacionScreen() {
             <Button label="Marcar mi asistencia" onPress={marcar} loading={enviando} disabled={cap.estado !== 'ABIERTA'} />
           )}
           {!cap.miAsistencia && cap.estado !== 'ABIERTA' ? <Text style={styles.muted}>Podrás marcar cuando el capacitador habilite la marcación.</Text> : null}
+          {!gestiona && cap.estado === 'ABIERTA' && (
+            <>
+              <View style={{ height: spacing.sm }} />
+              <Button label="Tomar asistencia con rostro" variant="outline" onPress={abrirBiometrico} />
+              <Text style={styles.muted}>Para registrar a compañeros sin usuario (deben tener el rostro registrado).</Text>
+            </>
+          )}
         </View>
       )}
 
@@ -202,7 +210,7 @@ export default function CapacitacionScreen() {
           {cap.estado !== 'ABIERTA' && cap.estado !== 'CERRADA' && <Button label="Habilitar marcación" onPress={() => cambiarEstado('habilitar')} />}
           {cap.estado === 'ABIERTA' && (
             <>
-              {sinUsuario.length > 0 && <Button label="Tomar asistencia con rostro" onPress={abrirBiometrico} />}
+              <Button label="Tomar asistencia con rostro" onPress={abrirBiometrico} />
               <View style={{ height: spacing.sm }} />
               <Button label="Cerrar capacitación" variant="outline" onPress={() => cambiarEstado('cerrar')} />
             </>
