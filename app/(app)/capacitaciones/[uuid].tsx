@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { capacitacionApi, type CapacitacionDetalle, type Respuesta } from '@/api/capacitacion.api';
 import { Button } from '@/components/Button';
 import { CapturaRostroModal } from '@/components/CapturaRostroModal';
+import { FirmaTrazos, type FirmaTrazosValor } from '@/components/FirmaTrazos';
 import { colors, radius, shadow, spacing } from '@/constants/theme';
 import { obtenerDescriptor } from '@/face/motor';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +25,9 @@ export default function CapacitacionScreen() {
   const [enviando, setEnviando] = useState(false);
   const [camara, setCamara] = useState(false);
   const [resultado, setResultado] = useState<{ texto: string; ok: boolean } | null>(null);
+  // Firma del capacitador: `cerrarLuego` = se pidió al cerrar (al guardarla se cierra).
+  const [firma, setFirma] = useState<{ cerrarLuego: boolean } | null>(null);
+  const [guardandoFirma, setGuardandoFirma] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -77,7 +81,28 @@ export default function CapacitacionScreen() {
     }
   };
 
-  const cambiarEstado = (accion: 'habilitar' | 'cerrar') =>
+  const guardarFirma = async (valor: FirmaTrazosValor) => {
+    if (!cap) return;
+    setGuardandoFirma(true);
+    try {
+      const actualizada = await capacitacionApi.firmar(cap.uuid, valor);
+      const cerrarLuego = firma?.cerrarLuego;
+      setFirma(null);
+      setCap(cerrarLuego ? await capacitacionApi.cerrar(cap.uuid) : actualizada);
+      Alert.alert('Capacitación', cerrarLuego ? 'Firma guardada y capacitación cerrada.' : 'Firma guardada.');
+    } catch (e) {
+      Alert.alert('Firma', e instanceof Error ? e.message : 'No se pudo guardar. Revisa la conexión.');
+    } finally {
+      setGuardandoFirma(false);
+    }
+  };
+
+  const cambiarEstado = (accion: 'habilitar' | 'cerrar') => {
+    // Para cerrar, el capacitador debe firmar primero.
+    if (accion === 'cerrar' && !cap.firmada) {
+      setFirma({ cerrarLuego: true });
+      return;
+    }
     Alert.alert(
       accion === 'habilitar' ? 'Habilitar marcación' : 'Cerrar capacitación',
       accion === 'habilitar' ? 'Los invitados podrán marcar su asistencia desde ya.' : 'Nadie más podrá marcar asistencia. ¿Cerrar?',
@@ -95,6 +120,7 @@ export default function CapacitacionScreen() {
         },
       ],
     );
+  };
 
   const abrirBiometrico = () => {
     if (cap.preguntas.length && !listaRespuestas()) return;
@@ -212,7 +238,9 @@ export default function CapacitacionScreen() {
             <>
               <Button label="Tomar asistencia con rostro" onPress={abrirBiometrico} />
               <View style={{ height: spacing.sm }} />
-              <Button label="Cerrar capacitación" variant="outline" onPress={() => cambiarEstado('cerrar')} />
+              <Button label={cap.firmada ? 'Cambiar mi firma' : 'Firmar como capacitador'} variant="outline" onPress={() => setFirma({ cerrarLuego: false })} />
+              <View style={{ height: spacing.sm }} />
+              <Button label={cap.firmada ? 'Cerrar capacitación' : 'Firmar y cerrar capacitación'} variant="outline" onPress={() => cambiarEstado('cerrar')} />
             </>
           )}
           <View style={{ marginTop: spacing.md }}>
@@ -231,6 +259,15 @@ export default function CapacitacionScreen() {
           </View>
         </View>
       )}
+
+      <FirmaTrazos
+        visible={Boolean(firma)}
+        titulo="Firma del capacitador"
+        texto="Firma con el dedo. Va en el registro de asistencia de la capacitación."
+        guardando={guardandoFirma}
+        onGuardar={guardarFirma}
+        onCancelar={() => setFirma(null)}
+      />
 
       <CapturaRostroModal
         visible={camara}

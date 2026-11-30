@@ -39,6 +39,7 @@ export interface CapacitacionResumen {
   totalInvitados: number;
   totalAsistentes: number;
   totalPreguntas: number;
+  firmada?: boolean;
 }
 
 export interface CapacitacionDetalle extends CapacitacionResumen {
@@ -65,6 +66,8 @@ export const capacitacionApi = {
   detalle: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}`),
   habilitar: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/habilitar`, { method: 'POST' }),
   cerrar: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/cerrar`, { method: 'POST' }),
+  firmar: (uuid: string, firma: { ancho: number; alto: number; trazos: number[][][] }) =>
+    apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/firma`, { method: 'POST', body: { firma } }),
   marcar: (uuid: string, respuestas: Respuesta[]) =>
     apiRequest<{ yaMarcada: boolean; asistioEn: string }>(`/capacitaciones/${uuid}/marcar`, { method: 'POST', body: { respuestas } }),
   marcarBiometrico: (uuid: string, descriptor: number[], respuestas: Respuesta[]) =>
