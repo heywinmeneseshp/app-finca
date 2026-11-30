@@ -249,7 +249,7 @@ export default function CapacitacionScreen() {
             <>
               <Button label="Tomar asistencia con rostro" onPress={abrirBiometrico} />
               <View style={{ height: spacing.sm }} />
-              <Button label={cap.firmada ? 'Cambiar mi firma' : 'Firmar como capacitador'} variant="outline" onPress={() => setFirma({ cerrarLuego: false })} />
+              <Button label={cap.firmada ? 'Volver a firmar (capacitador)' : 'Firma del capacitador'} variant="outline" onPress={() => setFirma({ cerrarLuego: false })} />
               <View style={{ height: spacing.sm }} />
               <Button label={cap.firmada ? 'Cerrar capacitación' : 'Firmar y cerrar capacitación'} variant="outline" onPress={() => cambiarEstado('cerrar')} />
             </>
@@ -273,8 +273,8 @@ export default function CapacitacionScreen() {
 
       <FirmaTrazos
         visible={Boolean(firma)}
-        titulo="Firma del capacitador"
-        texto="Firma con el dedo. Va en el registro de asistencia de la capacitación."
+        titulo={`Firma del capacitador${cap.capacitadorNombre ? `: ${cap.capacitadorNombre}` : ''}`}
+        texto="Entrega el celular al capacitador para que firme con el dedo. Va en el registro de asistencia de la capacitación."
         guardando={guardandoFirma}
         onGuardar={guardarFirma}
         onCancelar={() => setFirma(null)}
