@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { capacitacionApi, type CapacitacionDetalle, type Respuesta } from '@/api/capacitacion.api';
+import { capacitacionApi, type CapacitacionDetalle, type Calificacion, type Respuesta, type ResultadoRespuestas } from '@/api/capacitacion.api';
 import { Button } from '@/components/Button';
 import { CapturaRostroModal } from '@/components/CapturaRostroModal';
 import { FirmaTrazos, type FirmaTrazosValor } from '@/components/FirmaTrazos';
@@ -11,6 +11,14 @@ import { obtenerDescriptor } from '@/face/motor';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const fechaCorta = (iso: string) => String(iso).slice(0, 10).split('-').reverse().join('/');
+const textoCalificacion = (c?: Calificacion | null) => (c ? `${c.aciertos} de ${c.total} correctas · ${c.porcentaje} %` : '');
+// Resumen de aciertos y fallos para mostrar al responder.
+const textoResultado = (r?: Partial<ResultadoRespuestas>) => {
+  const calificadas = (r?.detalle || []).filter((d) => d.correcta !== null);
+  if (!calificadas.length) return '';
+  const lineas = calificadas.map((d) => (d.correcta ? `✓ ${d.pregunta}` : `✗ ${d.pregunta}\n   Correcta: ${d.respuestaCorrecta}`));
+  return `\n\nCalificación: ${textoCalificacion(r?.calificacion)}\n\n${lineas.join('\n')}`;
+};
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
 
 // Detalle de una capacitación. Invitado: datos, enlaces y preguntas para marcar su asistencia (cuando está habilitada).
@@ -71,7 +79,7 @@ export default function CapacitacionScreen() {
     setEnviando(true);
     try {
       const res = await capacitacionApi.marcar(cap.uuid, r);
-      Alert.alert('Asistencia', res.yaMarcada ? 'Ya habías marcado tu asistencia.' : 'Tu asistencia quedó registrada.');
+      Alert.alert(res.yaMarcada ? 'Asistencia' : 'Asistencia registrada', res.yaMarcada ? 'Ya habías marcado tu asistencia.' : `Tu asistencia quedó registrada.${textoResultado(res)}`);
       setRespuestas({});
       cargar();
     } catch (e) {
@@ -135,7 +143,7 @@ export default function CapacitacionScreen() {
       const { descriptor } = await obtenerDescriptor(base64);
       const res = await capacitacionApi.marcarBiometrico(cap.uuid, descriptor, r);
       if (res.estado === 'MARCADA') {
-        setResultado({ texto: `✓ ${res.nombre}: asistencia registrada`, ok: true });
+        setResultado({ texto: `✓ ${res.nombre}: asistencia registrada${res.calificacion ? `\nCalificación: ${textoCalificacion(res.calificacion)}` : ''}`, ok: true });
         setRespuestas({});
         cargar();
       } else if (res.estado === 'YA_MARCADA') setResultado({ texto: `${res.nombre} ya estaba registrado`, ok: true });
@@ -213,7 +221,10 @@ export default function CapacitacionScreen() {
       {cap.soyInvitado && (
         <View style={styles.card}>
           {cap.miAsistencia ? (
-            <Text style={[styles.estado, { color: colors.success }]}>Marcaste tu asistencia a las {hora(cap.miAsistencia)}.</Text>
+            <>
+              <Text style={[styles.estado, { color: colors.success }]}>Marcaste tu asistencia a las {hora(cap.miAsistencia)}.</Text>
+              {cap.miCalificacion ? <Text style={styles.texto}>Tu calificación: {textoCalificacion(cap.miCalificacion)}</Text> : null}
+            </>
           ) : (
             <Button label="Marcar mi asistencia" onPress={marcar} loading={enviando} disabled={cap.estado !== 'ABIERTA'} />
           )}

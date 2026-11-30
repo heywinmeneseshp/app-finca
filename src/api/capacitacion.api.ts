@@ -8,6 +8,19 @@ export interface PreguntaCapacitacion {
   texto: string;
   tipo: 'ABIERTA' | 'OPCIONES';
   opciones: string[];
+  /** Tiene respuesta correcta (se califica). */
+  califica?: boolean;
+}
+
+export interface Calificacion {
+  aciertos: number;
+  total: number;
+  porcentaje: number;
+}
+
+export interface ResultadoRespuestas {
+  detalle: { pregunta: string; respuesta: string | null; correcta: boolean | null; respuestaCorrecta: string | null }[];
+  calificacion: Calificacion | null;
 }
 
 export interface InvitadoCapacitacion {
@@ -48,6 +61,7 @@ export interface CapacitacionDetalle extends CapacitacionResumen {
   enlaces: { titulo: string | null; url: string }[];
   preguntas: PreguntaCapacitacion[];
   invitados: InvitadoCapacitacion[];
+  miCalificacion?: Calificacion | null;
 }
 
 export interface Respuesta {
@@ -59,6 +73,8 @@ export interface ResultadoBiometrico {
   estado: 'MARCADA' | 'YA_MARCADA' | 'NO_RECONOCIDA' | 'AMBIGUA';
   nombre?: string;
   mensaje?: string;
+  detalle?: ResultadoRespuestas['detalle'];
+  calificacion?: Calificacion | null;
 }
 
 export const capacitacionApi = {
@@ -69,7 +85,7 @@ export const capacitacionApi = {
   firmar: (uuid: string, firma: { ancho: number; alto: number; trazos: number[][][] }) =>
     apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/firma`, { method: 'POST', body: { firma } }),
   marcar: (uuid: string, respuestas: Respuesta[]) =>
-    apiRequest<{ yaMarcada: boolean; asistioEn: string }>(`/capacitaciones/${uuid}/marcar`, { method: 'POST', body: { respuestas } }),
+    apiRequest<{ yaMarcada: boolean; asistioEn: string } & Partial<ResultadoRespuestas>>(`/capacitaciones/${uuid}/marcar`, { method: 'POST', body: { respuestas } }),
   marcarBiometrico: (uuid: string, descriptor: number[], respuestas: Respuesta[]) =>
     apiRequest<ResultadoBiometrico>(`/capacitaciones/${uuid}/marcar-biometrico`, { method: 'POST', body: { descriptor, respuestas } }),
 };
