@@ -133,7 +133,7 @@ export const asistenciaApi = {
   // Cargos activos (Maestros → Cargos): el cargo de un colaborador se elige de esta lista.
   listarCargos: () => apiRequest<{ uuid: string; nombre: string }[]>('/cargos', { query: { activos: true } }),
 
-  crearColaborador: (datos: { nombre: string; apellido: string; documento: string; telefono: string; email: string; cargo: string; fincaUuid?: string; lugarUuid?: string; userUuid?: string }) =>
+  crearColaborador: (datos: { nombre: string; apellido: string; documento: string; sexo?: string; telefono: string; email: string; cargo: string; fincaUuid?: string; lugarUuid?: string; userUuid?: string }) =>
     apiRequest<{ uuid: string }>('/colaboradores', { method: 'POST', body: datos }),
 
   miFicha: () => apiRequest<MiFicha | null>('/colaboradores/mio'),

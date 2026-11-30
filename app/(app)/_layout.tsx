@@ -9,7 +9,7 @@ export default function AppLayout() {
   const hasPermission = useSessionStore((s) => s.hasPermission);
   const router = useRouter();
   // El motor facial solo se carga para quien usa funciones de rostro (consume memoria al iniciar).
-  const usaRostro = hasPermission('asistencia.marcar') || hasPermission('asistencia.marcar_cuadrilla') || hasPermission('asistencia.registrar') || hasPermission('colaborador.editar') || hasPermission('colaborador.crear');
+  const usaRostro = hasPermission('asistencia.marcar') || hasPermission('asistencia.marcar_cuadrilla') || hasPermission('asistencia.registrar') || hasPermission('colaborador.editar') || hasPermission('colaborador.crear') || hasPermission('capacitacion.gestionar');
   return (
     <>
     <Stack
@@ -40,6 +40,8 @@ export default function AppLayout() {
       <Stack.Screen name="mi-ficha" options={{ title: 'Mi ficha' }} />
       <Stack.Screen name="asistencia" options={{ title: 'Asistencia' }} />
       <Stack.Screen name="enrolar-rostro" options={{ title: 'Registrar rostro' }} />
+      <Stack.Screen name="capacitaciones/index" options={{ title: 'Capacitaciones' }} />
+      <Stack.Screen name="capacitaciones/[uuid]" options={{ title: 'Capacitación' }} />
     </Stack>
     {usaRostro && <FaceEngine />}
     </>

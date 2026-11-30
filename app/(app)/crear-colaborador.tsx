@@ -24,6 +24,7 @@ export default function CrearColaboradorScreen() {
   const [nombre, setNombre] = useState('');
   const [apellido, setApellido] = useState('');
   const [documento, setDocumento] = useState('');
+  const [sexo, setSexo] = useState<string | null>(null);
   const [telefono, setTelefono] = useState('');
   const [email, setEmail] = useState('');
   const [cargo, setCargo] = useState('');
@@ -70,7 +71,7 @@ export default function CrearColaboradorScreen() {
     setGuardando(true);
     setError('');
     try {
-      await asistenciaApi.crearColaborador({ nombre: nombre.trim(), apellido: apellido.trim(), documento: documento.trim(), telefono: telefono.trim(), email: email.trim(), cargo: cargo.trim(), ...(sitio ? (sitio.startsWith('l:') ? { lugarUuid: sitio.slice(2) } : { fincaUuid: sitio.slice(2) }) : {}), ...(userUuid ? { userUuid } : {}) });
+      await asistenciaApi.crearColaborador({ nombre: nombre.trim(), apellido: apellido.trim(), documento: documento.trim(), ...(sexo ? { sexo } : {}), telefono: telefono.trim(), email: email.trim(), cargo: cargo.trim(), ...(sitio ? (sitio.startsWith('l:') ? { lugarUuid: sitio.slice(2) } : { fincaUuid: sitio.slice(2) }) : {}), ...(userUuid ? { userUuid } : {}) });
       Alert.alert('Colaborador creado', `${nombre.trim()} ${apellido.trim()} ya puede registrar su rostro y marcar asistencia.`, [
         { text: 'Aceptar', onPress: () => router.back() },
       ]);
@@ -103,6 +104,16 @@ export default function CrearColaboradorScreen() {
         <TextField label="Nombre" value={nombre} onChangeText={setNombre} autoCapitalize="words" />
         <TextField label="Apellido" value={apellido} onChangeText={setApellido} autoCapitalize="words" />
         <TextField label="Identificación" value={documento} onChangeText={setDocumento} keyboardType="number-pad" />
+        <SelectField
+          label="Sexo"
+          value={sexo}
+          placeholder="Sin indicar"
+          options={[
+            { value: 'M', label: 'Masculino' },
+            { value: 'F', label: 'Femenino' },
+          ]}
+          onChange={setSexo}
+        />
         <CargoSelectField value={cargo} onChange={setCargo} permitirNuevo />
         <TextField label="Número de teléfono" value={telefono} onChangeText={setTelefono} keyboardType="phone-pad" />
         <TextField label="Correo electrónico" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />

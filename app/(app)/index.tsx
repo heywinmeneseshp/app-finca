@@ -5,6 +5,8 @@ import { Feather } from '@expo/vector-icons';
 import { colors, radius, shadow, spacing } from '@/constants/theme';
 import { resumenPendientes } from '@/services/precalibracion.service';
 import { useSessionStore } from '@/stores/useSessionStore';
+import { capacitacionApi } from '@/api/capacitacion.api';
+import { kvGet, kvSet } from '@/services/db';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const saludo = () => {
@@ -23,10 +25,21 @@ export default function InicioScreen() {
   const user = useSessionStore((s) => s.user);
   const hasPermission = useSessionStore((s) => s.hasPermission);
   const [pendientes, setPendientes] = useState(0);
+  // Capacitaciones del usuario (invitado o que programó): la tarjeta solo aparece si tiene alguna. Se guarda el número para
+  // mostrarla también sin señal.
+  const [capacitaciones, setCapacitaciones] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       resumenPendientes().then((r) => setPendientes(r.total));
+      kvGet('capacitaciones.mias').then((v) => setCapacitaciones(Number(v) || 0));
+      capacitacionApi
+        .mias()
+        .then((r) => {
+          setCapacitaciones(r.items.length);
+          return kvSet('capacitaciones.mias', String(r.items.length));
+        })
+        .catch(() => undefined);
     }, []),
   );
 
@@ -56,6 +69,20 @@ export default function InicioScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitulo}>Colaboradores</Text>
             <Text style={styles.cardTexto}>Asistencia y registros</Text>
+          </View>
+        </Pressable>
+      )}
+
+      {capacitaciones > 0 && (
+        <Pressable style={({ pressed }) => [styles.card, styles.cardSep, pressed && { opacity: 0.9 }]} onPress={() => router.push('/capacitaciones')}>
+          <View style={styles.iconoBox}>
+            <Feather name="book-open" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitulo}>Capacitaciones</Text>
+            <Text style={styles.cardTexto}>
+              {capacitaciones} programada{capacitaciones === 1 ? '' : 's'}: material, preguntas y asistencia
+            </Text>
           </View>
         </Pressable>
       )}

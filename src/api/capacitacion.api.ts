@@ -1,0 +1,72 @@
+import { apiRequest } from '@/api/client';
+
+// Capacitaciones (se programan en la web; aquí se habilita la marcación, se marca y se toma la asistencia biométrica).
+export type EstadoCapacitacion = 'PROGRAMADA' | 'ABIERTA' | 'CERRADA';
+
+export interface PreguntaCapacitacion {
+  uuid: string;
+  texto: string;
+  tipo: 'ABIERTA' | 'OPCIONES';
+  opciones: string[];
+}
+
+export interface InvitadoCapacitacion {
+  uuid: string;
+  tipo: 'USUARIO' | 'COLABORADOR';
+  nombre: string;
+  documento: string | null;
+  cargo: string | null;
+  fincaNombre: string | null;
+  asistioEn: string | null;
+  metodo: 'APP' | 'BIOMETRICO' | null;
+}
+
+export interface CapacitacionResumen {
+  uuid: string;
+  tema: string;
+  fecha: string;
+  hora: string | null;
+  duracion: string | null;
+  capacitadorNombre: string | null;
+  estado: EstadoCapacitacion;
+  finca: { uuid: string; nombre: string } | null;
+  lugar: { uuid: string; nombre: string } | null;
+  creador: { uuid: string; nombre: string } | null;
+  soyCreador: boolean;
+  puedoGestionar: boolean;
+  soyInvitado?: boolean;
+  miAsistencia?: string | null;
+  totalInvitados: number;
+  totalAsistentes: number;
+  totalPreguntas: number;
+}
+
+export interface CapacitacionDetalle extends CapacitacionResumen {
+  objetivos: string | null;
+  temasTratados: string | null;
+  enlaces: { titulo: string | null; url: string }[];
+  preguntas: PreguntaCapacitacion[];
+  invitados: InvitadoCapacitacion[];
+}
+
+export interface Respuesta {
+  preguntaUuid: string;
+  respuesta: string;
+}
+
+export interface ResultadoBiometrico {
+  estado: 'MARCADA' | 'YA_MARCADA' | 'NO_RECONOCIDA' | 'AMBIGUA';
+  nombre?: string;
+  mensaje?: string;
+}
+
+export const capacitacionApi = {
+  mias: () => apiRequest<{ items: CapacitacionResumen[] }>('/capacitaciones/mias'),
+  detalle: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}`),
+  habilitar: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/habilitar`, { method: 'POST' }),
+  cerrar: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/cerrar`, { method: 'POST' }),
+  marcar: (uuid: string, respuestas: Respuesta[]) =>
+    apiRequest<{ yaMarcada: boolean; asistioEn: string }>(`/capacitaciones/${uuid}/marcar`, { method: 'POST', body: { respuestas } }),
+  marcarBiometrico: (uuid: string, descriptor: number[], respuestas: Respuesta[]) =>
+    apiRequest<ResultadoBiometrico>(`/capacitaciones/${uuid}/marcar-biometrico`, { method: 'POST', body: { descriptor, respuestas } }),
+};
