@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { Modal, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { colors, radius, spacing } from '@/constants/theme';
 
@@ -27,9 +28,17 @@ export function FirmaTrazos({
   onGuardar: (firma: FirmaTrazosValor) => void;
   onCancelar: () => void;
 }) {
-  const { width } = useWindowDimensions();
-  const ancho = Math.min(width - spacing.lg * 2, 700);
-  const alto = Math.round(Math.min(260, ancho * 0.55));
+  const { width, height } = useWindowDimensions();
+  // Al abrir se pone la pantalla en horizontal (más cómodo para firmar); al cerrar vuelve a vertical.
+  useEffect(() => {
+    if (!visible) return undefined;
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+    return () => {
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    };
+  }, [visible]);
+  const ancho = Math.min(width - spacing.lg * 2 - spacing.md * 2, 900);
+  const alto = Math.max(120, Math.round(Math.min(height - 150, ancho * 0.5)));
   const [trazos, setTrazos] = useState<Punto[][]>([]);
   const actual = useRef<Punto[]>([]);
   const [, refrescar] = useState(0);
@@ -91,8 +100,14 @@ export function FirmaTrazos({
     actual.current = [];
   };
 
+  // Al girar la pantalla cambia el tamaño del lienzo: se empieza la firma de nuevo.
+  useEffect(() => {
+    setTrazos([]);
+    actual.current = [];
+  }, [ancho, alto]);
+
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onCancelar} onShow={limpiar}>
+    <Modal visible={visible} animationType="fade" transparent supportedOrientations={['portrait', 'landscape']} onRequestClose={onCancelar} onShow={limpiar}>
       <View style={st.fondo}>
         <View style={st.caja}>
           <Text style={st.titulo}>{titulo}</Text>
@@ -127,13 +142,13 @@ function Boton({ label, onPress, disabled, principal }: { label: string; onPress
 }
 
 const st = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
+  fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: spacing.sm },
   caja: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, alignItems: 'center' },
   titulo: { fontSize: 17, fontWeight: '700', color: colors.text, alignSelf: 'flex-start' },
   texto: { fontSize: 13, color: colors.textMuted, marginTop: 4, alignSelf: 'flex-start' },
-  lienzo: { marginTop: spacing.md, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, overflow: 'hidden' },
+  lienzo: { marginTop: spacing.sm, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, overflow: 'hidden' },
   linea: { position: 'absolute', left: 16, right: 16, bottom: 40, height: 1, backgroundColor: '#cbd5e1' },
-  pie: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, alignSelf: 'stretch', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  pie: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, alignSelf: 'stretch', justifyContent: 'flex-end', flexWrap: 'wrap' },
   boton: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
   botonPrincipal: { backgroundColor: colors.primary, borderColor: colors.primary },
   botonTexto: { fontWeight: '700', color: colors.text },

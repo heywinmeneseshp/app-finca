@@ -69,8 +69,18 @@ export interface Respuesta {
   respuesta: string;
 }
 
+export type DatoFicha = 'documento' | 'sexo' | 'cargo' | 'firma';
+export interface DatosFicha {
+  documento?: string;
+  sexo?: string;
+  cargo?: string;
+  firma?: { ancho: number; alto: number; trazos: number[][][] };
+}
+
 export interface ResultadoBiometrico {
-  estado: 'MARCADA' | 'YA_MARCADA' | 'NO_RECONOCIDA' | 'AMBIGUA';
+  estado: 'MARCADA' | 'YA_MARCADA' | 'NO_RECONOCIDA' | 'AMBIGUA' | 'FALTAN_DATOS';
+  /** Datos que faltan en la ficha (con estado FALTAN_DATOS). */
+  faltan?: DatoFicha[];
   nombre?: string;
   mensaje?: string;
   detalle?: ResultadoRespuestas['detalle'];
@@ -84,8 +94,11 @@ export const capacitacionApi = {
   cerrar: (uuid: string) => apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/cerrar`, { method: 'POST' }),
   firmar: (uuid: string, firma: { ancho: number; alto: number; trazos: number[][][] }) =>
     apiRequest<CapacitacionDetalle>(`/capacitaciones/${uuid}/firma`, { method: 'POST', body: { firma } }),
-  marcar: (uuid: string, respuestas: Respuesta[]) =>
-    apiRequest<{ yaMarcada: boolean; asistioEn: string } & Partial<ResultadoRespuestas>>(`/capacitaciones/${uuid}/marcar`, { method: 'POST', body: { respuestas } }),
-  marcarBiometrico: (uuid: string, descriptor: number[], respuestas: Respuesta[]) =>
-    apiRequest<ResultadoBiometrico>(`/capacitaciones/${uuid}/marcar-biometrico`, { method: 'POST', body: { descriptor, respuestas } }),
+  marcar: (uuid: string, respuestas: Respuesta[], datos?: DatosFicha) =>
+    apiRequest<{ yaMarcada?: boolean; asistioEn?: string; estado?: 'FALTAN_DATOS'; faltan?: DatoFicha[]; nombre?: string } & Partial<ResultadoRespuestas>>(
+      `/capacitaciones/${uuid}/marcar`,
+      { method: 'POST', body: { respuestas, ...(datos ? { datos } : {}) } },
+    ),
+  marcarBiometrico: (uuid: string, descriptor: number[], respuestas: Respuesta[], datos?: DatosFicha) =>
+    apiRequest<ResultadoBiometrico>(`/capacitaciones/${uuid}/marcar-biometrico`, { method: 'POST', body: { descriptor, respuestas, ...(datos ? { datos } : {}) } }),
 };

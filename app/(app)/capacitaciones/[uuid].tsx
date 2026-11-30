@@ -6,6 +6,8 @@ import { capacitacionApi, type CapacitacionDetalle, type Calificacion, type Resp
 import { Button } from '@/components/Button';
 import { CapturaRostroModal } from '@/components/CapturaRostroModal';
 import { FirmaTrazos, type FirmaTrazosValor } from '@/components/FirmaTrazos';
+import { CompletarDatosModal } from '@/components/CompletarDatosModal';
+import type { DatoFicha, DatosFicha } from '@/api/capacitacion.api';
 import { colors, radius, shadow, spacing } from '@/constants/theme';
 import { obtenerDescriptor } from '@/face/motor';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +37,9 @@ export default function CapacitacionScreen() {
   const [resultado, setResultado] = useState<{ texto: string; ok: boolean } | null>(null);
   // Firma del capacitador: `cerrarLuego` = se pidió al cerrar (al guardarla se cierra).
   const [firma, setFirma] = useState<{ cerrarLuego: boolean } | null>(null);
+  // Marcación en espera porque a la ficha del colaborador le faltan datos (se reenvía con ellos).
+  const [pendiente, setPendiente] = useState<{ tipo: 'APP' | 'BIO'; respuestas: Respuesta[]; descriptor?: number[]; faltan: DatoFicha[]; nombre: string } | null>(null);
+  const [enviandoDatos, setEnviandoDatos] = useState(false);
   const [guardandoFirma, setGuardandoFirma] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -73,19 +78,61 @@ export default function CapacitacionScreen() {
     return cap.preguntas.map((p) => ({ preguntaUuid: p.uuid, respuesta: respuestas[p.uuid].trim() }));
   };
 
+  const enviarApp = async (r: Respuesta[], datos?: DatosFicha) => {
+    const res = await capacitacionApi.marcar(cap.uuid, r, datos);
+    if (res.estado === 'FALTAN_DATOS') {
+      setPendiente({ tipo: 'APP', respuestas: r, faltan: res.faltan || [], nombre: res.nombre || 'tu ficha' });
+      return;
+    }
+    setPendiente(null);
+    Alert.alert(res.yaMarcada ? 'Asistencia' : 'Asistencia registrada', res.yaMarcada ? 'Ya habías marcado tu asistencia.' : `Tu asistencia quedó registrada.${textoResultado(res)}`);
+    setRespuestas({});
+    cargar();
+  };
+
   const marcar = async () => {
     const r = listaRespuestas();
     if (!r) return;
     setEnviando(true);
     try {
-      const res = await capacitacionApi.marcar(cap.uuid, r);
-      Alert.alert(res.yaMarcada ? 'Asistencia' : 'Asistencia registrada', res.yaMarcada ? 'Ya habías marcado tu asistencia.' : `Tu asistencia quedó registrada.${textoResultado(res)}`);
-      setRespuestas({});
-      cargar();
+      await enviarApp(r);
     } catch (e) {
       Alert.alert('Asistencia', e instanceof Error ? e.message : 'No se pudo marcar. Revisa la conexión.');
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const enviarBio = async (descriptor: number[], r: Respuesta[], datos?: DatosFicha) => {
+    const res = await capacitacionApi.marcarBiometrico(cap.uuid, descriptor, r, datos);
+    if (res.estado === 'FALTAN_DATOS') {
+      setCamara(false);
+      setPendiente({ tipo: 'BIO', respuestas: r, descriptor, faltan: res.faltan || [], nombre: res.nombre || 'el colaborador' });
+      return;
+    }
+    if (res.estado === 'MARCADA') {
+      setResultado({ texto: `✓ ${res.nombre}: asistencia registrada${res.calificacion ? `\nCalificación: ${textoCalificacion(res.calificacion)}` : ''}`, ok: true });
+      setRespuestas({});
+      cargar();
+    } else if (res.estado === 'YA_MARCADA') setResultado({ texto: `${res.nombre} ya estaba registrado`, ok: true });
+    else setResultado({ texto: res.mensaje || 'No se reconoció a ningún invitado', ok: false });
+    if (datos) {
+      setPendiente(null);
+      setCamara(true);
+    }
+  };
+
+  // Datos de la ficha completados: se reenvía la misma marcación con ellos.
+  const enviarDatos = async (datos: DatosFicha) => {
+    if (!pendiente) return;
+    setEnviandoDatos(true);
+    try {
+      if (pendiente.tipo === 'APP') await enviarApp(pendiente.respuestas, datos);
+      else if (pendiente.descriptor) await enviarBio(pendiente.descriptor, pendiente.respuestas, datos);
+    } catch (e) {
+      Alert.alert('Datos', e instanceof Error ? e.message : 'No se pudo guardar. Revisa la conexión.');
+    } finally {
+      setEnviandoDatos(false);
     }
   };
 
@@ -141,13 +188,7 @@ export default function CapacitacionScreen() {
     if (!r) return;
     try {
       const { descriptor } = await obtenerDescriptor(base64);
-      const res = await capacitacionApi.marcarBiometrico(cap.uuid, descriptor, r);
-      if (res.estado === 'MARCADA') {
-        setResultado({ texto: `✓ ${res.nombre}: asistencia registrada${res.calificacion ? `\nCalificación: ${textoCalificacion(res.calificacion)}` : ''}`, ok: true });
-        setRespuestas({});
-        cargar();
-      } else if (res.estado === 'YA_MARCADA') setResultado({ texto: `${res.nombre} ya estaba registrado`, ok: true });
-      else setResultado({ texto: res.mensaje || 'No se reconoció a ningún invitado', ok: false });
+      await enviarBio(descriptor, r);
     } catch (e) {
       setResultado({ texto: e instanceof Error ? e.message : 'No se pudo registrar', ok: false });
     }
@@ -270,6 +311,15 @@ export default function CapacitacionScreen() {
           </View>
         </View>
       )}
+
+      <CompletarDatosModal
+        visible={Boolean(pendiente)}
+        nombre={pendiente?.nombre || ''}
+        faltan={pendiente?.faltan || []}
+        enviando={enviandoDatos}
+        onEnviar={enviarDatos}
+        onCancelar={() => setPendiente(null)}
+      />
 
       <FirmaTrazos
         visible={Boolean(firma)}
