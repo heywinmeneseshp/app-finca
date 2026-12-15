@@ -1,3 +1,4 @@
+import { pushService } from '@/services/push.service';
 import { authApi } from '@/api/auth.api';
 import { getDb, kvDelete, kvGet, kvSet } from '@/services/db';
 import { tokenStorage } from '@/services/tokenStorage';
@@ -16,6 +17,7 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
+    await pushService.quitar();
     const refreshToken = await tokenStorage.getRefreshToken();
     if (refreshToken) {
       try {

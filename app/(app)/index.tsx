@@ -6,6 +6,7 @@ import { colors, radius, shadow, spacing } from '@/constants/theme';
 import { resumenPendientes } from '@/services/precalibracion.service';
 import { useSessionStore } from '@/stores/useSessionStore';
 import { capacitacionApi } from '@/api/capacitacion.api';
+import { estimacionApi } from '@/api/estimacion.api';
 import { kvGet, kvSet } from '@/services/db';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,11 +29,14 @@ export default function InicioScreen() {
   // Capacitaciones del usuario (invitado o que programó): la tarjeta solo aparece si tiene alguna. Se guarda el número para
   // mostrarla también sin señal.
   const [capacitaciones, setCapacitaciones] = useState(0);
+  const [porAprobar, setPorAprobar] = useState(0);
+  const apruebaEstimaciones = hasPermission('estimacion.aprobar');
 
   useFocusEffect(
     useCallback(() => {
       resumenPendientes().then((r) => setPendientes(r.total));
       kvGet('capacitaciones.mias').then((v) => setCapacitaciones(Number(v) || 0));
+      if (apruebaEstimaciones) estimacionApi.cambios('PENDIENTE').then((r) => setPorAprobar(r.items.length)).catch(() => undefined);
       capacitacionApi
         .mias()
         .then((r) => {
@@ -40,7 +44,7 @@ export default function InicioScreen() {
           return kvSet('capacitaciones.mias', String(r.items.length));
         })
         .catch(() => undefined);
-    }, []),
+    }, [apruebaEstimaciones]),
   );
 
   return (
@@ -69,6 +73,19 @@ export default function InicioScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitulo}>Colaboradores</Text>
             <Text style={styles.cardTexto}>Asistencia y registros</Text>
+          </View>
+        </Pressable>
+      )}
+
+      {apruebaEstimaciones && (
+        <Pressable style={({ pressed }) => [styles.card, styles.cardSep, pressed && { opacity: 0.9 }]} onPress={() => router.push('/aprobaciones-estimacion')}>
+          <View style={styles.iconoBox}>
+            <Feather name="check-square" size={24} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitulo}>Aprobar estimaciones</Text>
+            <Text style={styles.cardTexto}>Re-estimaciones de las fincas</Text>
+            {porAprobar > 0 && <Text style={styles.pendiente}>{porAprobar} por aprobar</Text>}
           </View>
         </Pressable>
       )}
