@@ -1,6 +1,6 @@
 import { apiRequest } from '@/api/client';
 
-// PQR (peticiones, quejas, reclamos y sugerencias): cualquier usuario envía y ve las suyas y las que tiene en copia.
+// PQRS (peticiones, quejas, reclamos y sugerencias): cualquier usuario envía y ve las suyas y las que tiene en copia.
 // Turnos: quien la envió y los usuarios en copia esperan la respuesta de quien gestiona; mientras tanto, el autor del
 // último mensaje puede complementarlo. Cerrada: nadie escribe.
 // Ver api-rest-corbana/src/services/sistema/pqr.service.js. En esta app se envían sin archivos (no tiene selector de fotos).

@@ -31,7 +31,7 @@ export default function NuevaPqrScreen() {
     setEnviando(true);
     try {
       const p = await pqrApi.crear({ tipo, asunto: asunto.trim(), descripcion: descripcion.trim(), copias });
-      Alert.alert('PQR enviada', `Tu PQR N.° ${p.numero} fue enviada. Te avisaremos cuando la respondan.`);
+      Alert.alert('PQR enviada', `Tu PQRS N.° ${p.numero} fue enviada. Te avisaremos cuando la respondan.`);
       router.replace(`/pqr/${p.uuid}` as never);
     } catch (e) {
       Alert.alert('No se pudo enviar', e instanceof Error ? e.message : 'Revisa la conexión e intenta de nuevo');
@@ -65,7 +65,7 @@ export default function NuevaPqrScreen() {
           ))}
         </View>
       )}
-      <Text style={styles.nota}>La ven quienes gestionan las PQR y los usuarios en copia, que pueden escribir en su turno. Para adjuntar fotos usa la app Corbana o la web.</Text>
+      <Text style={styles.nota}>La ven quienes gestionan las PQRS y los usuarios en copia, que pueden escribir en su turno. Para adjuntar fotos usa la app Corbana o la web.</Text>
       <Button label="Enviar PQR" onPress={enviar} loading={enviando} />
     </ScrollView>
   );

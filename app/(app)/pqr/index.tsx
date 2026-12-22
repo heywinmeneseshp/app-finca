@@ -8,7 +8,7 @@ import { colors, radius, shadow, spacing } from '@/constants/theme';
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
 
-// Mis PQR: las que envió el usuario y sus respuestas. Gestionarlas se hace en la web.
+// Mis PQRS: las que envió el usuario y sus respuestas. Gestionarlas se hace en la web.
 export default function PqrListaScreen() {
   const router = useRouter();
   const [items, setItems] = useState<PqrItem[]>([]);
@@ -21,7 +21,7 @@ export default function PqrListaScreen() {
     try {
       setItems((await pqrApi.listar()).items);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron cargar las PQR. Revisa la conexión.');
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar las PQRS. Revisa la conexión.');
     } finally {
       setCargando(false);
     }
@@ -36,7 +36,7 @@ export default function PqrListaScreen() {
 
       {cargando && items.length === 0 ? <ActivityIndicator style={{ marginTop: spacing.lg }} color={colors.primary} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {!cargando && !error && items.length === 0 ? <Text style={styles.vacio}>Aún no has enviado PQR.</Text> : null}
+      {!cargando && !error && items.length === 0 ? <Text style={styles.vacio}>Aún no has enviado PQRS.</Text> : null}
 
       {items.map((p) => (
         <Pressable key={p.uuid} onPress={() => router.push(`/pqr/${p.uuid}` as never)} style={({ pressed }) => [styles.fila, pressed && { opacity: 0.8 }]}>

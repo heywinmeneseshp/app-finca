@@ -13,11 +13,10 @@ export default function AppLayout() {
   const hasPermission = useSessionStore((s) => s.hasPermission);
   const router = useRouter();
   const user = useSessionStore((s) => s.user);
-  // Notificaciones push: se registra el celular de quien aprueba o hace re-estimaciones (a quién le llega cada aviso lo decide la API).
-  const recibeAvisos = hasPermission('estimacion.aprobar') || hasPermission('estimacion.crear');
+  // Notificaciones push: se registra el celular de todos (las PQRS son de todos; a quién le llega cada aviso lo decide la API).
   useEffect(() => {
-    if (user && recibeAvisos) pushService.registrar();
-  }, [user, recibeAvisos]);
+    if (user) pushService.registrar();
+  }, [user]);
   // Al tocar una notificación de estimaciones se abre la pantalla de aprobaciones.
   const ultima = Notifications.useLastNotificationResponse();
   const [atendida, setAtendida] = useState<string | null>(null);
@@ -26,8 +25,10 @@ export default function AppLayout() {
     const id = ultima.notification.request.identifier;
     if (id === atendida) return;
     setAtendida(id);
-    const tipo = (ultima.notification.request.content.data as { tipo?: string } | undefined)?.tipo || '';
-    if (tipo.startsWith('ESTIMACION_')) router.push('/aprobaciones-estimacion');
+    const data = ultima.notification.request.content.data as { tipo?: string; pqrUuid?: string } | undefined;
+    const tipo = data?.tipo || '';
+    if (tipo === 'PQR' && data?.pqrUuid) router.push(`/pqr/${data.pqrUuid}` as never);
+    else if (tipo.startsWith('ESTIMACION_')) router.push('/aprobaciones-estimacion');
   }, [user, ultima, atendida, router]);
   // El motor facial solo se carga para quien usa funciones de rostro (consume memoria al iniciar).
   // También quien tiene capacitaciones (los invitados pueden tomar asistencia con rostro).
@@ -69,9 +70,9 @@ export default function AppLayout() {
       <Stack.Screen name="enrolar-rostro" options={{ title: 'Registrar rostro' }} />
       <Stack.Screen name="capacitaciones/index" options={{ title: 'Capacitaciones' }} />
       <Stack.Screen name="capacitaciones/[uuid]" options={{ title: 'Capacitación' }} />
-      <Stack.Screen name="pqr/index" options={{ title: 'PQR' }} />
+      <Stack.Screen name="pqr/index" options={{ title: 'PQRS' }} />
       <Stack.Screen name="pqr/nueva" options={{ title: 'Nueva PQR' }} />
-      <Stack.Screen name="pqr/[uuid]" options={{ title: 'PQR' }} />
+      <Stack.Screen name="pqr/[uuid]" options={{ title: 'PQRS' }} />
     </Stack>
     {usaRostro && <FaceEngine />}
     </>

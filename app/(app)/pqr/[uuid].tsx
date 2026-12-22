@@ -89,7 +89,7 @@ export default function PqrDetalleScreen() {
       ))}
 
       {pqr.estado === 'CERRADA' ? (
-        <Text style={styles.vacio}>Esta PQR está cerrada.</Text>
+        <Text style={styles.vacio}>Esta PQRS está cerrada.</Text>
       ) : pqr.puedeEscribir || complementando ? (
         <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
           <TextField label={complementando ? 'Complementar mi último mensaje' : 'Escribir un mensaje'} value={mensaje} onChangeText={setMensaje} multiline maxLength={5000} style={{ minHeight: 70, textAlignVertical: 'top' }} />
@@ -98,7 +98,7 @@ export default function PqrDetalleScreen() {
         </View>
       ) : (
         <View style={styles.espera}>
-          <Text style={styles.vacio}>Esperando la respuesta de quien gestiona la PQR.</Text>
+          <Text style={styles.vacio}>Esperando la respuesta de quien gestiona la PQRS.</Text>
           {pqr.puedeComplementar && <Button label="Complementar mi último mensaje" variant="outline" onPress={() => setComplementando(true)} />}
         </View>
       )}
