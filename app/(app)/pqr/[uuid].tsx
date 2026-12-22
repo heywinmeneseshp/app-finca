@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { pqrApi, ESTADO_PQR_COLOR, ESTADO_PQR_TEXTO, TIPO_PQR_TEXTO, type PqrDetalle, type SoportePqr } from '@/api/pqr.api';
+import { pqrApi, ESTADO_PQR_COLOR, ESTADO_PQR_TEXTO, ROL_PQR_TEXTO, TIPO_PQR_TEXTO, type PqrDetalle, type SoportePqr } from '@/api/pqr.api';
 import { API_URL } from '@/constants/config';
 import { tokenStorage } from '@/services/tokenStorage';
 import { TextField } from '@/components/TextField';
@@ -36,6 +36,7 @@ export default function PqrDetalleScreen() {
   const [token, setToken] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [complementando, setComplementando] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -53,8 +54,9 @@ export default function PqrDetalleScreen() {
     if (!mensaje.trim()) return;
     setEnviando(true);
     try {
-      setPqr(await pqrApi.responder(uuid, mensaje.trim()));
+      setPqr(complementando ? await pqrApi.complementar(uuid, mensaje.trim()) : await pqrApi.responder(uuid, mensaje.trim()));
       setMensaje('');
+      setComplementando(false);
     } catch (e) {
       Alert.alert('No se pudo enviar', e instanceof Error ? e.message : 'Intenta de nuevo');
     } finally {
@@ -72,14 +74,15 @@ export default function PqrDetalleScreen() {
         <Text style={[styles.estado, { backgroundColor: ESTADO_PQR_COLOR[pqr.estado] }]}>{ESTADO_PQR_TEXTO[pqr.estado]}</Text>
       </View>
       <Text style={styles.asunto}>{pqr.asunto}</Text>
+      {pqr.copias.length > 0 && <Text style={styles.meta}>En copia: {pqr.copias.map((c) => c.nombre).join(', ')}</Text>}
       <Text style={styles.desc}>{pqr.descripcion}</Text>
       <Soportes soportes={pqr.soportes} token={token} />
 
       <Text style={styles.seccion}>Conversación</Text>
       {pqr.mensajes.length === 0 ? <Text style={styles.vacio}>Aún no hay respuestas.</Text> : null}
       {pqr.mensajes.map((m) => (
-        <View key={m.uuid} style={[styles.burbuja, m.esRespuesta ? styles.respuesta : styles.propio]}>
-          <Text style={styles.autor}>{m.esRespuesta ? m.usuario ?? 'Respuesta' : 'Tú'} · {fechaHora(m.fecha)}</Text>
+        <View key={m.uuid} style={[styles.burbuja, m.propio ? styles.propio : styles.respuesta]}>
+          <Text style={styles.autor}>{m.propio ? 'Tú' : m.usuario ?? '—'} · {ROL_PQR_TEXTO[m.rol]} · {fechaHora(m.fecha)}</Text>
           {m.mensaje ? <Text style={styles.txt}>{m.mensaje}</Text> : null}
           <Soportes soportes={m.soportes} token={token} />
         </View>
@@ -87,10 +90,16 @@ export default function PqrDetalleScreen() {
 
       {pqr.estado === 'CERRADA' ? (
         <Text style={styles.vacio}>Esta PQR está cerrada.</Text>
+      ) : pqr.puedeEscribir || complementando ? (
+        <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
+          <TextField label={complementando ? 'Complementar mi último mensaje' : 'Escribir un mensaje'} value={mensaje} onChangeText={setMensaje} multiline maxLength={5000} style={{ minHeight: 70, textAlignVertical: 'top' }} />
+          <Button label={complementando ? 'Agregar' : 'Enviar'} onPress={responder} loading={enviando} disabled={!mensaje.trim()} />
+          {complementando && <Button label="Cancelar" variant="outline" onPress={() => { setComplementando(false); setMensaje(''); }} />}
+        </View>
       ) : (
-        <View style={{ marginTop: spacing.md }}>
-          <TextField label="Escribir un mensaje" value={mensaje} onChangeText={setMensaje} multiline maxLength={5000} style={{ minHeight: 70, textAlignVertical: 'top' }} />
-          <Button label="Enviar" onPress={responder} loading={enviando} disabled={!mensaje.trim()} />
+        <View style={styles.espera}>
+          <Text style={styles.vacio}>Esperando la respuesta de quien gestiona la PQR.</Text>
+          {pqr.puedeComplementar && <Button label="Complementar mi último mensaje" variant="outline" onPress={() => setComplementando(true)} />}
         </View>
       )}
     </ScrollView>
@@ -106,6 +115,7 @@ const styles = StyleSheet.create({
   asunto: { color: colors.text, fontSize: 17, fontWeight: '700', marginTop: spacing.xs },
   desc: { color: colors.text, marginTop: spacing.xs },
   seccion: { color: colors.text, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm },
+  espera: { marginTop: spacing.md, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: '#f1f5f9' },
   vacio: { color: colors.textMuted, fontSize: 13, marginVertical: spacing.sm },
   burbuja: { borderRadius: radius.sm, padding: spacing.sm, marginBottom: spacing.sm, maxWidth: '90%' },
   propio: { backgroundColor: '#dcfce7', alignSelf: 'flex-end' },

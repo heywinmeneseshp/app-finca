@@ -31,7 +31,7 @@ export default function PqrListaScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.cont} refreshControl={<RefreshControl refreshing={false} onRefresh={cargar} />}>
-      <Text style={styles.ayuda}>Envía peticiones, quejas, reclamos o sugerencias. Aquí ves las tuyas y las respuestas.</Text>
+      <Text style={styles.ayuda}>Envía peticiones, quejas, reclamos o sugerencias. Aquí ves las tuyas, las que tienes en copia y sus respuestas.</Text>
       <Button label="Nueva PQR" onPress={() => router.push('/pqr/nueva')} />
 
       {cargando && items.length === 0 ? <ActivityIndicator style={{ marginTop: spacing.lg }} color={colors.primary} /> : null}
@@ -42,7 +42,8 @@ export default function PqrListaScreen() {
         <Pressable key={p.uuid} onPress={() => router.push(`/pqr/${p.uuid}` as never)} style={({ pressed }) => [styles.fila, pressed && { opacity: 0.8 }]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.meta}>N.° {p.numero} · {TIPO_PQR_TEXTO[p.tipo]} · {fecha(p.creadaEn)}</Text>
-            <Text style={styles.asunto} numberOfLines={2}>{p.asunto}</Text>
+            <Text style={[styles.asunto, p.nueva && { fontWeight: '800' }]} numberOfLines={2}>{p.nueva ? <Text style={{ color: colors.danger }}>● </Text> : null}{p.asunto}</Text>
+            {p.usuario?.nombre ? <Text style={styles.meta}>{p.usuario.nombre}</Text> : null}
             {p.cantidadRespuestas ? <Text style={styles.resp}>{p.cantidadRespuestas === 1 ? '1 respuesta' : `${p.cantidadRespuestas} respuestas`}</Text> : null}
           </View>
           <Text style={[styles.estado, { backgroundColor: ESTADO_PQR_COLOR[p.estado] }]}>{ESTADO_PQR_TEXTO[p.estado]}</Text>
