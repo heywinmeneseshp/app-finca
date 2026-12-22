@@ -104,6 +104,15 @@ export default function InicioScreen() {
         </Pressable>
       )}
 
+      <Pressable style={({ pressed }) => [styles.card, styles.cardSep, pressed && { opacity: 0.9 }]} onPress={() => router.push('/pqr')}>
+        <View style={styles.iconoBox}>
+          <Feather name="message-square" size={24} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitulo}>PQR</Text>
+          <Text style={styles.cardTexto}>Peticiones, quejas, reclamos y sugerencias</Text>
+        </View>
+      </Pressable>
     </ScrollView>
   );
 }

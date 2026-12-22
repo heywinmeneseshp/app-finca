@@ -69,6 +69,9 @@ export default function AppLayout() {
       <Stack.Screen name="enrolar-rostro" options={{ title: 'Registrar rostro' }} />
       <Stack.Screen name="capacitaciones/index" options={{ title: 'Capacitaciones' }} />
       <Stack.Screen name="capacitaciones/[uuid]" options={{ title: 'Capacitación' }} />
+      <Stack.Screen name="pqr/index" options={{ title: 'PQR' }} />
+      <Stack.Screen name="pqr/nueva" options={{ title: 'Nueva PQR' }} />
+      <Stack.Screen name="pqr/[uuid]" options={{ title: 'PQR' }} />
     </Stack>
     {usaRostro && <FaceEngine />}
     </>
